@@ -1,33 +1,55 @@
-const name = document.getElementById("name");
-const description = document.getElementById("description");
-const job = document.getElementById("job");
-const resultButton = document.getElementById("resultButton");
+// 名前の登録
+const nameButton = document.getElementById("nameButton");
 
-resultButton.addEventListener("click", () => {
+nameButton.addEventListener("click", () => {
+    const name = document.getElementById("name").value;
 
     document.getElementById("nameResult").textContent =
-        name.value.trim() || "未入力です";
+        name.trim() === "" ? "未登録" : name;
+});
+
+
+// 詳細の登録
+const descriptionButton = document.getElementById("descriptionButton");
+
+descriptionButton.addEventListener("click", () => {
+    const description = document.getElementById("description").value;
 
     document.getElementById("descriptionResult").textContent =
-        description.value.trim() || "未入力です";
+        description.trim() === "" ? "未登録" : description;
+});
 
-    const selectedGender = document.querySelector(
-        'input[name="gender"]:checked'
-    );
+
+// 性別の登録
+const genderButton = document.getElementById("genderButton");
+
+genderButton.addEventListener("click", () => {
+    const gender = document.querySelector('input[name="gender"]:checked');
 
     document.getElementById("genderResult").textContent =
-        selectedGender ? selectedGender.value : "未選択です";
+        gender ? gender.value : "未登録";
+});
 
-    const selectedHobbies = document.querySelectorAll(
-        'input[name="hobby"]:checked'
-    );
 
-    const hobbies = Array.from(selectedHobbies).map(item => item.value);
+// 趣味の登録
+const hobbyButton = document.getElementById("hobbyButton");
+
+hobbyButton.addEventListener("click", () => {
+    const hobbies = document.querySelectorAll('input[name="hobby"]:checked');
+
+    const hobbyList = Array.from(hobbies).map(hobby => hobby.value);
 
     document.getElementById("hobbyResult").textContent =
-        hobbies.length > 0 ? hobbies.join("、") : "未選択です";
+        hobbyList.length > 0 ? hobbyList.join("、") : "未登録";
+});
+
+
+// 職業の登録
+const jobButton = document.getElementById("jobButton");
+
+jobButton.addEventListener("click", () => {
+    const job = document.getElementById("job").value;
 
     document.getElementById("jobResult").textContent =
-        job.value || "未選択です";
-
+        job === "" ? "未登録" : job;
 });
