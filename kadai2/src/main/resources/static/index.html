@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>ユーザー・スキル管理</title>
+</head>
+
+<body>
+
+	<h1>ユーザー・スキル管理</h1>
+
+	<section>
+		<h2>ユーザー登録</h2>
+
+		<form id="userAddForm">
+			<input type="text" id="userName" name="name" placeholder="ユーザー名" required>
+			<button type="submit">ユーザー登録</button>
+		</form>
+		
+		<p id="userMessage" class="message"></p>
+		
+		<h2>ユーザー一覧</h2>
+		
+		<div class="search-area">
+			<input type="text" id="userSearch" placeholder="名前で検索（正規表現）">
+			<button id="userSearchButton" type="button">検索</button>
+			<button id="userGetButton" type="button">全件取得</button>
+		</div>
+		
+		<table>
+			<thead>
+				<tr>
+					<th>ID</th>
+					<th>ユーザー名</th>
+					<th>操作</th>
+				</tr>
+			</thead>
+			<tbody id="userTableBody">
+			</tbody>
+		</table>
+		<p id="userListMessage" class="message"></p>
+	</section><br>
+
+	<section>
+		<h2>スキル登録</h2>
+
+		<form id="skillAddForm">
+			<input type="number" id="skillUserId" name="user_id" placeholder="ユーザーID" min="1" required>
+			<input type="text" id="skillName" name="name" placeholder="スキル名" required>
+			<button type="submit">スキル登録</button>
+		</form>
+
+		<p id="skillMessage" class="message"></p>
+
+		<h2>スキル一覧</h2>
+
+		<div class="search-area">
+			<input type="text" id="skillSearch" placeholder="スキル名で検索（正規表現）">
+			<button id="skillSearchButton" type="button">検索</button>
+			<button id="skillGetButton" type="button">全件取得</button>
+		</div>
+
+		<div class="search-area">
+			<label for="sortBy">並び替え対象：</label>
+			<select id="sortBy">
+				<option value="skillName">スキル名</option>
+				<option value="userName">ユーザー名</option>
+			</select>
+			<label for="sortDirection">順序：</label>
+			<select id="sortDirection">
+				<option value="asc">昇順</option>
+				<option value="desc">降順</option>
+			</select>
+			<button id="sortButton" type="button">並び替え</button>
+		</div>
+
+		<table>
+			<thead>
+				<tr>
+					<th>スキルID</th>
+					<th>スキル名</th>
+					<th>ユーザーID</th>
+					<th>ユーザー名</th>
+					<th>操作</th>
+				</tr>
+			</thead>
+			<tbody id="skillTableBody">
+			</tbody>
+		</table>
+		
+		<p id="skillListMessage" class="message"></p>
+	</section>
+
+
+	<script>
+		async function postData(url, params) {
+			const response = await fetch(url, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded"
+				},
+				body: new URLSearchParams(params)
+			});
+			const message = await response.text();
+			if (!response.ok) {
+				throw new Error(message || "処理に失敗しました");
+			}
+			return message;
+		}
+
+		// users一覧取得
+		async function getUsers() {
+			const userTableBody =
+				document.getElementById("userTableBody");
+			const message =
+				document.getElementById("userListMessage");
+			userTableBody.replaceChildren();
+			message.textContent = "";
+			const nameRegex =
+				document.getElementById("userSearch").value;
+			try {
+				const params = new URLSearchParams({
+					nameRegex: nameRegex
+				});
+				const response = await fetch(
+					"/api/users?" + params.toString()
+				);
+				if (!response.ok) {
+					throw new Error(await response.text());
+				}
+				const users = await response.json();
+				users.forEach(user => {
+					const row = document.createElement("tr");
+					const idCell = document.createElement("td");
+					idCell.textContent = user.id;
+					const nameCell = document.createElement("td");
+					nameCell.textContent = user.name;
+					const deleteCell = document.createElement("td");
+					const deleteButton = document.createElement("button");
+					deleteButton.textContent = "削除";
+					deleteButton.addEventListener("click", async () => {
+						const confirmed = confirm(
+							"このユーザーを削除しますか？"
+						);
+						if (!confirmed) {
+							return;
+						}
+						try {
+							const result = await postData(
+								"/api/userDelete",
+								{id: user.id}
+							);
+							alert(result);
+							getUsers();
+						} catch (error) {
+							alert("削除できませんでした。\n" + error.message);
+						}
+					});
+
+					deleteCell.appendChild(deleteButton);
+					row.appendChild(idCell);
+					row.appendChild(nameCell);
+					row.appendChild(deleteCell);
+					userTableBody.appendChild(row);
+
+				});
+				message.textContent =
+					users.length + "件取得しました";
+			} catch (error) {
+				message.textContent =
+					"取得に失敗しました：" + error.message;
+				message.classList.add("error");
+			}
+		}
+
+
+		// users登録
+		document.getElementById("userAddForm")
+			.addEventListener("submit", async (event) => {
+				event.preventDefault();
+				const name =
+					document.getElementById("userName").value;
+				const message =
+					document.getElementById("userMessage");
+				try {
+					const result = await postData(
+						"/api/userAdd",
+						{name: name}
+					);
+					message.textContent = result;
+					message.classList.remove("error");
+					document.getElementById("userName").value = "";
+					getUsers();
+				} catch (error) {
+					message.textContent =
+						"登録に失敗しました：" + error.message;
+					message.classList.add("error");
+				}
+			});
+
+
+		// skills一覧取得
+		async function getSkills() {
+			const skillTableBody =
+				document.getElementById("skillTableBody");
+			const message =
+				document.getElementById("skillListMessage");
+			// 以前の表示を削除
+			skillTableBody.replaceChildren();
+			message.textContent = "";
+			const nameRegex =
+				document.getElementById("skillSearch").value;
+			const sortBy =
+				document.getElementById("sortBy").value;
+			const direction =
+				document.getElementById("sortDirection").value;
+			try {
+				const params = new URLSearchParams({
+					nameRegex: nameRegex,
+					sortBy: sortBy,
+					direction: direction
+				});
+				const response = await fetch(
+					"/api/skills?" + params.toString()
+				);
+				if (!response.ok) {
+					throw new Error(await response.text());
+				}
+				const skills = await response.json();
+				skills.forEach(skill => {
+					const row = document.createElement("tr");
+					const idCell = document.createElement("td");
+					idCell.textContent = skill.id;
+					const skillNameCell = document.createElement("td");
+					skillNameCell.textContent = skill.skillName;
+					const userIdCell = document.createElement("td");
+					userIdCell.textContent = skill.userId;
+					const userNameCell = document.createElement("td");
+					userNameCell.textContent = skill.userName;
+					const deleteCell = document.createElement("td");
+					const deleteButton = document.createElement("button");
+					deleteButton.textContent = "削除";
+					deleteButton.addEventListener("click", async () => {
+						const confirmed = confirm(
+							"このスキルを削除しますか？"
+						);
+						if (!confirmed) {
+							return;
+						}
+						try {
+							const result = await postData(
+								"/api/skillDelete",
+								{id: skill.id}
+							);
+							alert(result);
+							getSkills();
+						} catch (error) {
+							alert("削除できませんでした。\n" + error.message);
+						}
+
+					});
+
+					deleteCell.appendChild(deleteButton);
+
+					row.appendChild(idCell);
+					row.appendChild(skillNameCell);
+					row.appendChild(userIdCell);
+					row.appendChild(userNameCell);
+					row.appendChild(deleteCell);
+
+					skillTableBody.appendChild(row);
+
+				});
+
+				message.textContent =
+					skills.length + "件取得しました";
+
+			} catch (error) {
+
+				message.textContent =
+					"取得に失敗しました：" + error.message;
+
+				message.classList.add("error");
+
+			}
+		}
+
+
+		// skills登録
+		document.getElementById("skillAddForm")
+			.addEventListener("submit", async (event) => {
+				event.preventDefault();
+				const userId =
+					document.getElementById("skillUserId").value;
+				const name =
+					document.getElementById("skillName").value;
+				const message =
+					document.getElementById("skillMessage");
+				try {
+					const result = await postData(
+						"/api/skillAdd",
+						{
+							user_id: userId,
+							name: name
+						}
+					);
+					message.textContent = result;
+					message.classList.remove("error");
+					document.getElementById("skillUserId").value = "";
+					document.getElementById("skillName").value = "";
+					// 登録後に一覧を更新
+					getSkills();
+
+				} catch (error) {
+					message.textContent =
+						"登録に失敗しました：" + error.message;
+					message.classList.add("error");
+				}
+			});
+
+		// users：全件取得
+		document.getElementById("userGetButton")
+			.addEventListener("click", () => {
+				document.getElementById("userSearch").value = "";
+				getUsers();
+			});
+
+		// users：検索
+		document.getElementById("userSearchButton")
+			.addEventListener("click", getUsers);
+
+		// skills：全件取得
+		document.getElementById("skillGetButton")
+			.addEventListener("click", () => {
+				document.getElementById("skillSearch").value = "";
+				getSkills();
+
+			});
+
+		// skills：検索
+		document.getElementById("skillSearchButton")
+			.addEventListener("click", getSkills);
+
+		// skills：並び替え
+		document.getElementById("sortButton")
+			.addEventListener("click", getSkills);
+	</script>
+</body>
+
+</html>
